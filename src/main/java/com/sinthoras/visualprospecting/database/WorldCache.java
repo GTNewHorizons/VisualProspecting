@@ -167,6 +167,11 @@ public abstract class WorldCache {
         resetSome(dimID, startX, startZ, endX, endZ, protectedSources);
     }
 
+    /** Saves the dimension even if it has no veins, so a scan that found nothing is not repeated on every start. */
+    public void markDimensionScanned(int dimensionId) {
+        dimensions.computeIfAbsent(dimensionId, DimensionCache::new).markDirty();
+    }
+
     protected DimensionCache.UpdateResult putOreVein(final OreVeinPosition oreVeinPosition) {
         DimensionCache dimension = dimensions.computeIfAbsent(oreVeinPosition.dimensionId, DimensionCache::new);
         return dimension.putOreVein(oreVeinPosition);
