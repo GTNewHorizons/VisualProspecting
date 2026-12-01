@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 
+import com.gtnewhorizon.gtnhlib.util.numberformatting.NumberFormatUtil;
 import com.sinthoras.visualprospecting.Tags;
 import com.sinthoras.visualprospecting.Utils;
 import com.sinthoras.visualprospecting.VP;
@@ -104,12 +105,14 @@ public abstract class MTEAdvSeismicProspectorMixin extends MTEBasicMachine {
                             fluidStrings[undergroundFluidBookId] = MessageFormat.format(
                                     "{0}: {1}-{2} {3}",
                                     undergroundFluidBookId,
-                                    undergroundFluidPosition.getMinProduction(),
-                                    undergroundFluidPosition.getMaxProduction(),
+                                    undergroundFluidPosition.getMinProduction() >> 1,
+                                    undergroundFluidPosition.getMaxProduction() >> 1,
                                     undergroundFluidPosition.fluid.getLocalizedName());
                         }
 
                         compound.setString(Tags.PROSPECTION_FLUIDS, String.join("|", fluidStrings));
+                        // Only data written with the halved amounts carries a unit
+                        compound.setString(Tags.PROSPECTION_FLUIDS_UNIT, NumberFormatUtil.getFluidUnit() + "/Op");
 
                         setNBT(aStack, compound);
                     }
