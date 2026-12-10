@@ -16,7 +16,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 
-import com.gtnewhorizon.gtnhlib.util.numberformatting.NumberFormatUtil;
 import com.sinthoras.visualprospecting.Tags;
 import com.sinthoras.visualprospecting.Utils;
 import com.sinthoras.visualprospecting.VP;
@@ -111,8 +110,9 @@ public abstract class MTEAdvSeismicProspectorMixin extends MTEBasicMachine {
                         }
 
                         compound.setString(Tags.PROSPECTION_FLUIDS, String.join("|", fluidStrings));
-                        // Only data written with the halved amounts carries a unit
-                        compound.setString(Tags.PROSPECTION_FLUIDS_UNIT, NumberFormatUtil.getFluidUnit() + "/Op");
+                        // The book text is built on the server, so it can not follow the reader's fluid unit setting.
+                        // Only data written with the halved amounts carries this flag.
+                        compound.setBoolean(Tags.PROSPECTION_FLUIDS_PER_OPERATION, true);
 
                         setNBT(aStack, compound);
                     }
