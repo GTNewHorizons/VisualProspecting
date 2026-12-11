@@ -17,12 +17,16 @@ import com.sinthoras.visualprospecting.VP;
 import gregtech.common.GTWorldgenerator;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
+import it.unimi.dsi.fastutil.ints.IntSets;
 
 public abstract class WorldCache {
 
     protected final Int2ObjectMap<DimensionCache> dimensions = new Int2ObjectOpenHashMap<>();
     protected File worldCache;
     private boolean isLoaded = false;
+    private final IntSet dimensionsRequiringRescan = new IntOpenHashSet();
 
     protected abstract File getStorageDirectory();
 
@@ -36,9 +40,12 @@ public abstract class WorldCache {
         return null;
     }
 
+    /// Loads the cache of `worldId` and returns whether one was found. Dimensions that need a rescan are listed by
+    /// [#getDimensionsRequiringRescan].
     public boolean loadVeinCache(String worldId) {
         if (isLoaded) return true;
         isLoaded = true;
+        dimensionsRequiringRescan.clear();
         worldCache = cacheDirectory(worldId);
 
         File source = worldCache;
@@ -52,7 +59,6 @@ public abstract class WorldCache {
 
         boolean loadedAny = false;
         boolean hasNbtCache = false;
-        boolean requiresOreRescan = false;
         for (File dimensionFile : dimensionFiles) {
             final String fileName = dimensionFile.getName();
             if (!dimensionFile.isFile() || !fileName.endsWith(".dat")) {
@@ -67,11 +73,11 @@ public abstract class WorldCache {
             final DimensionCache dimension = dimensions.computeIfAbsent(dimensionId, DimensionCache::new);
             dimension.loadFromNbt(dimCompound);
             if (source != worldCache) dimension.markDirty();
-            requiresOreRescan |= dimension.requiresOreRescan();
+            if (dimension.requiresOreRescan()) dimensionsRequiringRescan.add(dimensionId);
             loadedAny = true;
         }
 
-        return hasNbtCache ? loadedAny && !requiresOreRescan : loadLegacyVeinCache(source);
+        return hasNbtCache ? loadedAny : loadLegacyVeinCache(source);
     }
 
     private static boolean hasDimensionFiles(File directory) {
@@ -132,8 +138,14 @@ public abstract class WorldCache {
         }
     }
 
+    /// The dimensions the last [#loadVeinCache] found to need a rescan, as an unmodifiable view.
+    public IntSet getDimensionsRequiringRescan() {
+        return IntSets.unmodifiable(dimensionsRequiringRescan);
+    }
+
     public void reset() {
         dimensions.clear();
+        dimensionsRequiringRescan.clear();
         isLoaded = false;
     }
 
@@ -143,6 +155,14 @@ public abstract class WorldCache {
     public void resetExcept(EnumSet<VeinSource> protectedSources) {
         for (DimensionCache dim : dimensions.values()) {
             dim.clearOreVeinsExcept(protectedSources);
+        }
+    }
+
+    /// As [#resetExcept(EnumSet)], for the dimensions in `dimensionIds` only.
+    public void resetExcept(IntSet dimensionIds, EnumSet<VeinSource> protectedSources) {
+        for (int dimensionId : dimensionIds) {
+            final DimensionCache dim = dimensions.get(dimensionId);
+            if (dim != null) dim.clearOreVeinsExcept(protectedSources);
         }
     }
 

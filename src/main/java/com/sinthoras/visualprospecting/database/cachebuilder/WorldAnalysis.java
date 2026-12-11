@@ -42,7 +42,7 @@ public class WorldAnalysis {
         VP.LOG.info("Starting to parse world save to cache GT vein locations near spawn. This might take some time...");
         ServerCache.instance.resetSpawnChunks(spawn, 0, RESCAN_PROTECTED);
 
-        cacheVeins(IntSets.singleton(0));
+        scanDimensions(IntSets.singleton(0));
     }
 
     public void cacheVeins() throws IOException, DataFormatException {
@@ -50,10 +50,21 @@ public class WorldAnalysis {
         VP.LOG.info("Starting to parse world save to cache GT vein locations. This might take some time...");
         ServerCache.instance.resetExcept(RESCAN_PROTECTED);
 
-        cacheVeins(getDimensionIds());
+        scanDimensions(getDimensionIds());
     }
 
-    private void cacheVeins(IntSet dimensionIds) {
+    /// As [#cacheVeins()], for the dimensions in `dimensionIds` only.
+    public void cacheVeins(IntSet dimensionIds) {
+
+        VP.LOG.info(
+                "Starting to parse world save to cache GT vein locations in dimensions {}. This might take some time...",
+                dimensionIds);
+        ServerCache.instance.resetExcept(dimensionIds, RESCAN_PROTECTED);
+
+        scanDimensions(dimensionIds);
+    }
+
+    private void scanDimensions(IntSet dimensionIds) {
         PartiallyLoadedChunk.resetNonOreCache();
 
         AnalysisProgressTracker.setNumberOfDimensions(dimensionIds.size());
