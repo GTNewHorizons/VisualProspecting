@@ -26,13 +26,29 @@ public abstract class WorldCache {
 
     protected abstract File getStorageDirectory();
 
+    protected File cacheDirectory(String worldId) {
+        return new File(getStorageDirectory(), worldId);
+    }
+
+    /// Where an older version kept this cache, or null if none. Read only while [#cacheDirectory] has no dimension
+    /// files.
+    protected File previousCacheDirectory(String worldId) {
+        return null;
+    }
+
     public boolean loadVeinCache(String worldId) {
         if (isLoaded) return true;
         isLoaded = true;
-        worldCache = new File(getStorageDirectory(), worldId);
+        worldCache = cacheDirectory(worldId);
 
-        final File[] dimensionFiles = worldCache.listFiles();
-        if (dimensionFiles == null) return loadLegacyVeinCache(worldCache);
+        File source = worldCache;
+        final File previous = previousCacheDirectory(worldId);
+        if (previous != null && previous.isDirectory() && !hasDimensionFiles(worldCache)) {
+            source = previous;
+        }
+
+        final File[] dimensionFiles = source.listFiles();
+        if (dimensionFiles == null) return loadLegacyVeinCache(source);
 
         boolean loadedAny = false;
         boolean hasNbtCache = false;
@@ -50,11 +66,17 @@ public abstract class WorldCache {
             final int dimensionId = dimCompound.getInteger("dim");
             final DimensionCache dimension = dimensions.computeIfAbsent(dimensionId, DimensionCache::new);
             dimension.loadFromNbt(dimCompound);
+            if (source != worldCache) dimension.markDirty();
             requiresOreRescan |= dimension.requiresOreRescan();
             loadedAny = true;
         }
 
-        return hasNbtCache ? loadedAny && !requiresOreRescan : loadLegacyVeinCache(worldCache);
+        return hasNbtCache ? loadedAny && !requiresOreRescan : loadLegacyVeinCache(source);
+    }
+
+    private static boolean hasDimensionFiles(File directory) {
+        final File[] files = directory.listFiles((dir, name) -> name.endsWith(".dat"));
+        return files != null && files.length > 0;
     }
 
     private boolean loadLegacyVeinCache(File worldCacheDirectory) {
