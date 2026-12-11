@@ -8,6 +8,7 @@ import java.util.List;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.world.World;
+import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 
@@ -41,6 +42,16 @@ public class ServerCache extends WorldCache {
 
     protected File getStorageDirectory() {
         return Utils.getSubDirectory(Tags.SERVER_DIR);
+    }
+
+    @Override
+    protected File cacheDirectory(String worldId) {
+        return new File(DimensionManager.getCurrentSaveRootDirectory(), Tags.MODID);
+    }
+
+    @Override
+    protected File previousCacheDirectory(String worldId) {
+        return new File(getStorageDirectory(), worldId);
     }
 
     public synchronized void notifyOreVeinGeneration(int dimensionId, int chunkX, int chunkZ, final VeinType veinType,
