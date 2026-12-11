@@ -54,6 +54,7 @@ public class WorldAnalysis {
     }
 
     private void cacheVeins(IntSet dimensionIds) {
+        PartiallyLoadedChunk.resetNonOreCache();
 
         AnalysisProgressTracker.setNumberOfDimensions(dimensionIds.size());
         for (int dimensionId : dimensionIds) {
