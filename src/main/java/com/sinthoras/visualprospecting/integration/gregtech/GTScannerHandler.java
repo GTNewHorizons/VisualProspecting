@@ -90,9 +90,10 @@ public abstract class GTScannerHandler {
 
         // append fluids
         if (compound.hasKey(Tags.PROSPECTION_FLUIDS)) {
+            final boolean perOperation = compound.getBoolean(Tags.PROSPECTION_FLUIDS_PER_OPERATION);
             GTUtility.ItemNBT.fillBookWithList(
                     bookPages,
-                    "Fluids%s\n\n",
+                    perOperation ? "Fluids (per Op)%s\n\n" : "Fluids%s\n\n",
                     "\n",
                     9,
                     compound.getString(Tags.PROSPECTION_FLUIDS).split("\\|"));

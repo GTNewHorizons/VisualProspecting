@@ -104,12 +104,15 @@ public abstract class MTEAdvSeismicProspectorMixin extends MTEBasicMachine {
                             fluidStrings[undergroundFluidBookId] = MessageFormat.format(
                                     "{0}: {1}-{2} {3}",
                                     undergroundFluidBookId,
-                                    undergroundFluidPosition.getMinProduction(),
-                                    undergroundFluidPosition.getMaxProduction(),
+                                    undergroundFluidPosition.getMinProduction() >> 1,
+                                    undergroundFluidPosition.getMaxProduction() >> 1,
                                     undergroundFluidPosition.fluid.getLocalizedName());
                         }
 
                         compound.setString(Tags.PROSPECTION_FLUIDS, String.join("|", fluidStrings));
+                        // The book text is built on the server, so it can not follow the reader's fluid unit setting.
+                        // Only data written with the halved amounts carries this flag.
+                        compound.setBoolean(Tags.PROSPECTION_FLUIDS_PER_OPERATION, true);
 
                         setNBT(aStack, compound);
                     }
