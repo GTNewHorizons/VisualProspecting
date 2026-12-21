@@ -42,6 +42,8 @@ import cpw.mods.fml.common.event.FMLServerStoppingEvent;
 import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.registry.GameRegistry;
 import cpw.mods.fml.relauncher.Side;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
 
 public class HooksShared {
 
@@ -138,17 +140,16 @@ public class HooksShared {
         WorldServer world = DimensionManager.getWorld(0);
         WorldIdHandler.load(world);
 
-        // Attempt to load the vein cache. If unable or forcing a recache...
         boolean loaded = ServerCache.instance.loadVeinCache(WorldIdHandler.getWorldId());
-        if (!newWorld && (!loaded || Config.recacheVeins)) {
+        IntSet rescan = ServerCache.instance.getDimensionsRequiringRescan();
+        if (newWorld || (loaded && !Config.recacheVeins && rescan.isEmpty())) return;
 
-            // Reanalyze the world and reload it into memory.
-            try {
-                WorldAnalysis worldAnalysis = new WorldAnalysis(world.getSaveHandler().getWorldDirectory());
-                worldAnalysis.cacheVeins();
-            } catch (IOException | DataFormatException e) {
-                VP.LOG.error("Could not load world save files to build vein cache!", e);
-            }
+        try {
+            WorldAnalysis worldAnalysis = new WorldAnalysis(world.getSaveHandler().getWorldDirectory());
+            if (!loaded || Config.recacheVeins) worldAnalysis.cacheVeins();
+            else worldAnalysis.cacheVeins(new IntOpenHashSet(rescan));
+        } catch (IOException | DataFormatException e) {
+            VP.LOG.error("Could not load world save files to build vein cache!", e);
         }
     }
 
