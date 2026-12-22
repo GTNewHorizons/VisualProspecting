@@ -84,9 +84,7 @@ _Dirty chunks in JourneyMap developer overlay_
 #### Required Mods:
  - Minecraft Forge
     - Injected class: [_ItemEditableBook_](https://github.com/SinTh0r4s/VisualProspecting/blob/master/src/main/java/com/sinthoras/visualprospecting/mixins/minecraft/ItemEditableBookMixin.java)
- - [GregTech5-Unofficial](https://github.com/GTNewHorizons/GT5-Unofficial)
-    - Injected classes: [_GT_MetaTileEntity_AdvSeismicProspector_](https://github.com/SinTh0r4s/VisualProspecting/blob/master/src/main/java/com/sinthoras/visualprospecting/mixins/gregtech/MTEAdvSeismicProspectorMixin.java), [_GT_MetaTileEntity_Scanner_](https://github.com/SinTh0r4s/VisualProspecting/blob/master/src/main/java/com/sinthoras/visualprospecting/mixins/gregtech/MTEScannerMixin.java)
- - [SpongeMixins](https://github.com/GTNewHorizons/SpongeMixins)
+ - [GregTech5-Unofficial](https://github.com/GTNewHorizons/GT5-Unofficial) - [SpongeMixins](https://github.com/GTNewHorizons/SpongeMixins)
  - [Enklumne](https://github.com/Hugobros3/Enklume) _by Hugobros3_
     - Automatically shipped. No manual handling is required.
 #### Optional Mods:

@@ -1,5 +1,10 @@
 package com.sinthoras.visualprospecting.mixins.early.minecraft;
 
+import static gregtech.common.tileentities.machines.basic.MTEAdvSeismicProspector.PROSPECTION_BLOCK_X;
+import static gregtech.common.tileentities.machines.basic.MTEAdvSeismicProspector.PROSPECTION_BLOCK_Z;
+import static gregtech.common.tileentities.machines.basic.MTEAdvSeismicProspector.PROSPECTION_DIMENSION_ID;
+import static gregtech.common.tileentities.machines.basic.MTEAdvSeismicProspector.PROSPECTION_ORE_RADIUS;
+
 import java.util.List;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -14,7 +19,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.sinthoras.visualprospecting.Tags;
 import com.sinthoras.visualprospecting.VP;
 import com.sinthoras.visualprospecting.database.OreVeinPosition;
 import com.sinthoras.visualprospecting.database.ServerCache;
@@ -29,11 +33,11 @@ public class ItemEditableBookMixin {
             CallbackInfoReturnable<ItemStack> cir) {
         if (!world.isRemote) {
             final NBTTagCompound compound = itemStack.getTagCompound();
-            if (compound != null && compound.hasKey(Tags.VISUALPROSPECTING_FLAG)) {
-                final int dimensionId = compound.getInteger(Tags.PROSPECTION_DIMENSION_ID);
-                final int blockX = compound.getInteger(Tags.PROSPECTION_BLOCK_X);
-                final int blockZ = compound.getInteger(Tags.PROSPECTION_BLOCK_Z);
-                final int blockRadius = compound.getInteger(Tags.PROSPECTION_ORE_RADIUS);
+            if (compound != null && compound.hasKey(PROSPECTION_DIMENSION_ID)) {
+                final int dimensionId = compound.getInteger(PROSPECTION_DIMENSION_ID);
+                final int blockX = compound.getInteger(PROSPECTION_BLOCK_X);
+                final int blockZ = compound.getInteger(PROSPECTION_BLOCK_Z);
+                final int blockRadius = compound.getInteger(PROSPECTION_ORE_RADIUS);
                 if (world.provider.dimensionId == dimensionId) {
                     final List<OreVeinPosition> foundOreVeins = ServerCache.instance
                             .prospectOreBlockRadius(dimensionId, blockX, blockZ, blockRadius);
