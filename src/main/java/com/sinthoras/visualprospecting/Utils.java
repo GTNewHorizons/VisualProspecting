@@ -105,6 +105,11 @@ public class Utils {
         return new File(getMinecraftDirectory(), subdirectory);
     }
 
+    public static File getWorldCacheDirectory(File storageDirectory, String worldId) {
+        // Replace everything that would make this more than one folder name
+        return new File(storageDirectory, worldId.replaceAll("^$|[\\\\/:*?\"<>|\\p{Cntrl}]|[. ]+$", "_"));
+    }
+
     public static void deleteDirectoryRecursively(final File targetDirectory) {
         try {
             try (Stream<Path> files = Files.walk(targetDirectory.toPath())) {
