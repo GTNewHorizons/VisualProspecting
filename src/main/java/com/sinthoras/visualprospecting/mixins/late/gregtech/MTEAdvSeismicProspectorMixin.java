@@ -28,7 +28,6 @@ import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 import gregtech.api.metatileentity.implementations.MTEBasicMachine;
 import gregtech.api.util.GTUtility;
 import gregtech.common.tileentities.machines.basic.MTEAdvSeismicProspector;
-import ic2.core.Ic2Items;
 
 @Mixin(value = MTEAdvSeismicProspector.class, remap = false)
 public abstract class MTEAdvSeismicProspectorMixin extends MTEBasicMachine {
@@ -54,9 +53,11 @@ public abstract class MTEAdvSeismicProspectorMixin extends MTEBasicMachine {
             ItemStack aStack = aPlayer.getCurrentEquippedItem();
 
             if (!ready && (GTUtility.consumeItems(aPlayer, aStack, Item.getItemFromBlock(Blocks.tnt), 16)
-                    || GTUtility.consumeItems(aPlayer, aStack, Ic2Items.industrialTnt.getItem(), 8)
+                    || (ItemList.Block_IndustrialExplosives.isStackEqual(aStack)
+                            && GTUtility.consumeItems(aPlayer, aStack, aStack.getItem(), 8))
                     || GTUtility.consumeItems(aPlayer, aStack, Materials.Glyceryl, 4)
-                    || GTUtility.consumeItems(aPlayer, aStack, ItemList.Block_Powderbarrel.getItem(), 2))) {
+                    || (ItemList.Block_Powderbarrel.isStackEqual(aStack)
+                            && GTUtility.consumeItems(aPlayer, aStack, aStack.getItem(), 2)))) {
 
                 this.ready = true;
                 this.mMaxProgresstime = (aPlayer.capabilities.isCreativeMode ? 20 : 800);
