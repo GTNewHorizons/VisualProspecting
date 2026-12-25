@@ -95,7 +95,11 @@ public final class VPByteBufUtils {
 
         final int undergroundFluidCount = buf.readInt();
         for (int i = 0; i < undergroundFluidCount; i++) {
-            undergroundFluidPositions.add(ReadUndergroundFluidPosition(buf));
+            final UndergroundFluidPosition position = ReadUndergroundFluidPosition(buf);
+            // skip fluids this side doesn't have
+            if (position.isProspected()) {
+                undergroundFluidPositions.add(position);
+            }
         }
 
         return undergroundFluidPositions;

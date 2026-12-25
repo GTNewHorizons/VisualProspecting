@@ -7,10 +7,9 @@ import com.gtnewhorizon.gtnhlib.teams.Team;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.sinthoras.visualprospecting.Config;
-import com.sinthoras.visualprospecting.VP;
 import com.sinthoras.visualprospecting.commands.CommandHelpers;
 import com.sinthoras.visualprospecting.commands.common.VPTeamCommand;
-import com.sinthoras.visualprospecting.network.RequestTeamUploadMessage;
+import com.sinthoras.visualprospecting.network.ProspectionSharing;
 import com.sinthoras.visualprospecting.teams.TeamProspectionData;
 
 public class VPAdminTeamCommand {
@@ -75,7 +74,7 @@ public class VPAdminTeamCommand {
         Team team = CommandHelpers.requireTeam(sender, target);
         if (team == null) return CommandHelpers.FAILURE;
 
-        VP.network.sendTo(new RequestTeamUploadMessage(), target);
+        ProspectionSharing.ServerHandler.requestTeamUpload(target);
 
         return CommandHelpers.success(
                 sender,
