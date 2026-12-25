@@ -4,9 +4,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import com.sinthoras.visualprospecting.Config;
 import com.sinthoras.visualprospecting.VP;
 import com.sinthoras.visualprospecting.database.ClientCache;
 import com.sinthoras.visualprospecting.database.OreVeinPosition;
@@ -15,11 +18,12 @@ import com.sinthoras.visualprospecting.database.UndergroundFluidPosition;
 import com.sinthoras.visualprospecting.teams.TeamProspectionDispatcher;
 import com.sinthoras.visualprospecting.utils.VPByteBufUtils;
 
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
-import it.unimi.dsi.fastutil.objects.Object2BooleanOpenHashMap;
 
 public class ProspectionSharing implements IMessage {
 
@@ -94,43 +98,69 @@ public class ProspectionSharing implements IMessage {
         VPByteBufUtils.WriteUndergroundFluidPositions(buf, undergroundFluids);
     }
 
+    @EventBusSubscriber
     public static class ServerHandler implements IMessageHandler<ProspectionSharing, IMessage> {
 
-        private static final Map<EntityPlayerMP, List<OreVeinPosition>> oreVeins = new HashMap<>();
-        private static final Map<EntityPlayerMP, List<UndergroundFluidPosition>> undergroundFluids = new HashMap<>();
-        private static final Object2BooleanOpenHashMap<EntityPlayerMP> routeToTeam = new Object2BooleanOpenHashMap<>();
+        private static final Map<UUID, Upload> uploads = new HashMap<>();
 
         @Override
         public IMessage onMessage(ProspectionSharing message, MessageContext ctx) {
             final EntityPlayerMP player = ctx.getServerHandler().playerEntity;
+            final UUID uuid = player.getUniqueID();
+            final int packetBytes = message.getPacketBytes();
 
             // Optional todo: Integrate over time for proper checking
-            if (message.getPacketBytes() > VP.uploadSizePerPacketInBytes) {
+            if (packetBytes > VP.uploadSizePerPacketInBytes) {
                 player.playerNetServerHandler.kickPlayerFromServer(
                         "Do not spam the server! Change your VisualProcessing configuration back to the servers!");
-            }
-            if (message.isFirstMessage) {
-                oreVeins.put(player, new ArrayList<>());
-                undergroundFluids.put(player, new ArrayList<>());
-                routeToTeam.put(player, message.routeToTeam);
-            }
-            if (!oreVeins.containsKey(player) || !undergroundFluids.containsKey(player)) {
                 return null;
             }
-            oreVeins.get(player).addAll(message.oreVeins);
-            undergroundFluids.get(player).addAll(message.undergroundFluids);
+            if (message.isFirstMessage) {
+                uploads.put(uuid, new Upload(message.routeToTeam));
+            }
+            final Upload upload = uploads.get(uuid);
+            if (upload == null) {
+                return null;
+            }
+            upload.bytes += packetBytes;
+            if (upload.bytes > (long) Config.maxTransferCacheSizeMB << 20) {
+                uploads.remove(uuid);
+                return null;
+            }
+            upload.oreVeins.addAll(message.oreVeins);
+            upload.undergroundFluids.addAll(message.undergroundFluids);
             if (message.isLastMessage) {
-                List<OreVeinPosition> veins = oreVeins.remove(player);
-                List<UndergroundFluidPosition> fluids = undergroundFluids.remove(player);
-                boolean toTeam = routeToTeam.removeBoolean(player);
-                if (toTeam) {
-                    TeamProspectionDispatcher
-                            .deliverProspectingResults(player, new ProspectingNotification(veins, fluids), false);
+                uploads.remove(uuid);
+                if (upload.routeToTeam) {
+                    TeamProspectionDispatcher.deliverProspectingResults(
+                            player,
+                            new ProspectingNotification(upload.oreVeins, upload.undergroundFluids),
+                            false);
                 } else {
-                    TransferCache.instance.addClientProspectionData(player.getPersistentID().toString(), veins, fluids);
+                    TransferCache.instance.addClientProspectionData(
+                            player.getPersistentID().toString(),
+                            upload.oreVeins,
+                            upload.undergroundFluids);
                 }
             }
             return null;
+        }
+
+        @SubscribeEvent
+        public static void onPlayerLogout(PlayerLoggedOutEvent event) {
+            uploads.remove(event.player.getUniqueID());
+        }
+
+        private static class Upload {
+
+            final List<OreVeinPosition> oreVeins = new ArrayList<>();
+            final List<UndergroundFluidPosition> undergroundFluids = new ArrayList<>();
+            final boolean routeToTeam;
+            long bytes;
+
+            Upload(boolean routeToTeam) {
+                this.routeToTeam = routeToTeam;
+            }
         }
     }
 
