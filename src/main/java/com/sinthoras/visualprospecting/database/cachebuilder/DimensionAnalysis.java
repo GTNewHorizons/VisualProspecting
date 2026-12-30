@@ -13,6 +13,7 @@ import java.util.zip.DataFormatException;
 
 import net.minecraft.nbt.NBTTagCompound;
 
+import com.armisael.palettized.api.PalettizedChunks;
 import com.github.bsideup.jabel.Desugar;
 import com.sinthoras.visualprospecting.Config;
 import com.sinthoras.visualprospecting.Utils;
@@ -29,7 +30,8 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 
 public class DimensionAnalysis {
 
-    private static final Pattern REGION_FILE_NAME = Pattern.compile("^r\\.-?\\d+\\.-?\\d+\\.mca$");
+    private static final Pattern REGION_FILE_NAME = Pattern.compile("^r\\.-?\\d+\\.-?\\d+\\.(?:mca|palettized)$");
+    private static final String PALETTIZED_EXTENSION = ".palettized";
     private static final int INVALID_REGION_COORD = Integer.MIN_VALUE;
 
     public final int dimensionId;
@@ -188,7 +190,21 @@ public class DimensionAnalysis {
     }
 
     private static long rowSizeMB(List<File> regionFiles) {
-        return regionFiles.stream().mapToLong(File::length).sum() >> 20;
+        return regionFiles.stream().mapToLong(DimensionAnalysis::getRegionBytes).sum() >> 20;
+    }
+
+    private static long getRegionBytes(File regionFile) {
+        if (!isPalettizedFile(regionFile)) return regionFile.length();
+        // The blocks of the region r.x.z are in the zone file z.x.0.z
+        final String[] parts = regionFile.getName().split("\\.");
+        final File zoneFile = new File(
+                regionFile.getParentFile(),
+                "z." + parts[1] + ".0." + parts[2] + PALETTIZED_EXTENSION);
+        return regionFile.length() + zoneFile.length();
+    }
+
+    private static boolean isPalettizedFile(File regionFile) {
+        return regionFile.getName().endsWith(PALETTIZED_EXTENSION);
     }
 
     @Desugar
@@ -213,7 +229,9 @@ public class DimensionAnalysis {
             final String[] parts = regionFile.getName().split("\\.");
             final int regionChunkX = Integer.parseInt(parts[1]) << 5;
             final int regionChunkZ = Integer.parseInt(parts[2]) << 5;
-            try (RegionReader region = new RegionReader(regionFile)) {
+            final File dimensionFolder = regionFile.getParentFile().getParentFile();
+            final boolean isPalettized = isPalettizedFile(regionFile);
+            try (RegionReader region = isPalettized ? null : new RegionReader(regionFile)) {
                 for (int localChunkX = 0; localChunkX < VP.chunksPerRegionFileX; localChunkX++) {
                     for (int localChunkZ = 0; localChunkZ < VP.chunksPerRegionFileZ; localChunkZ++) {
                         final int chunkX = regionChunkX + localChunkX;
@@ -229,7 +247,9 @@ public class DimensionAnalysis {
                             continue;
                         }
 
-                        NBTTagCompound chunk = region.getChunk(localChunkX, localChunkZ);
+                        NBTTagCompound chunk = isPalettized
+                                ? PalettizedChunks.readChunk(dimensionFolder, chunkX, chunkZ)
+                                : region.getChunk(localChunkX, localChunkZ);
 
                         if (chunk == null) continue;
 

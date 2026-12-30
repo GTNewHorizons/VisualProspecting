@@ -1,5 +1,6 @@
 package com.sinthoras.visualprospecting.database.cachebuilder;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ShortBuffer;
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 import net.minecraftforge.common.util.Constants.NBT;
 
+import com.armisael.palettized.api.PalettizedSections;
 import com.gtnewhorizon.gtnhlib.util.data.ImmutableBlockMeta;
 import com.sinthoras.visualprospecting.VP;
 
@@ -48,7 +50,10 @@ public class PartiallyLoadedChunk {
         for (NBTTagCompound section : sectionTags) {
             byte y = section.getByte("Y");
 
-            if (section.hasKey("Blocks16")) {
+            if (section.hasKey("Palettized")) {
+                loadPalettized(section, chunkX, y, chunkZ);
+
+            } else if (section.hasKey("Blocks16")) {
                 // NotEnoughIDs format: full 16-bit block IDs and metas stored as ShortBuffers.
                 loadNotEnoughIds(section, chunkX, y, chunkZ);
 
@@ -106,6 +111,17 @@ public class PartiallyLoadedChunk {
             final NBTTagCompound tag = new NBTTagCompound();
             tileEntity.writeToNBT(tag);
             this.tiles.add(tag);
+        }
+    }
+
+    private void loadPalettized(NBTTagCompound section, int chunkX, byte y, int chunkZ) {
+        try {
+            final int[] blocks = PalettizedSections.readBlockIds(section);
+            final int[] metas = PalettizedSections.readMetadata(section);
+            this.blocks[y] = i -> blocks[i];
+            this.metas[y] = i -> metas[i];
+        } catch (IOException e) {
+            VP.LOG.error("Corrupt Palettized section at X={}, Y={}, Z={}", chunkX, y, chunkZ, e);
         }
     }
 
