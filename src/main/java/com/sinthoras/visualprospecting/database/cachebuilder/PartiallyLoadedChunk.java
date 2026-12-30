@@ -25,8 +25,23 @@ import gregtech.common.ores.GTOreAdapter;
 import gregtech.common.ores.OreInfo;
 import gregtech.common.ores.OreManager;
 import it.unimi.dsi.fastutil.ints.Int2IntFunction;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 public class PartiallyLoadedChunk {
+
+    /// Per-thread block and metadata pairs known not to be natural large ores, cleared when a rescan starts.
+    private static final ThreadLocal<NonOres> NON_ORES = ThreadLocal.withInitial(NonOres::new);
+    private static volatile int nonOreGeneration;
+
+    private static final class NonOres {
+
+        int generation = -1;
+        final LongOpenHashSet pairs = new LongOpenHashSet();
+    }
+
+    public static void resetNonOreCache() {
+        nonOreGeneration++;
+    }
 
     private static final int SECTION_SIZE = 16;
     private static final int BLOCKS_PER_EBS = SECTION_SIZE * SECTION_SIZE * SECTION_SIZE;
@@ -256,6 +271,12 @@ public class PartiallyLoadedChunk {
             }
         }
 
+        final NonOres nonOres = NON_ORES.get();
+        if (nonOres.generation != nonOreGeneration) {
+            nonOres.pairs.clear();
+            nonOres.generation = nonOreGeneration;
+        }
+
         // Iterate per-section so the blocks/metas array lookups are done out of the inner loop
         for (int section = 0; section < SECTIONS_PER_CHUNK; section++) {
             Int2IntFunction blocks = this.blocks[section];
@@ -269,10 +290,15 @@ public class PartiallyLoadedChunk {
                         int withinSection = (dy << 8) | (z << 4) | x;
                         int id = blocks == null ? 0 : blocks.get(withinSection);
                         int meta = metas == null ? 0 : metas.get(withinSection);
+                        long pair = (long) id << 32 | (meta & 0xFFFFFFFFL);
+                        if (nonOres.pairs.contains(pair)) continue;
                         Block block = Block.getBlockById(id);
 
                         try (OreInfo<IOreMaterial> info = OreManager.getOreInfo(block, meta)) {
-                            if (info == null || info.isSmall || !info.isNatural || info.material == null) continue;
+                            if (info == null || info.isSmall || !info.isNatural || info.material == null) {
+                                nonOres.pairs.add(pair);
+                                continue;
+                            }
 
                             consumer.visit(x, y, z, info);
                         }
