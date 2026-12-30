@@ -5,6 +5,7 @@ dependencies {
     api('com.github.GTNewHorizons:NotEnoughItems:2.8.130-GTNH:dev')
 
     compileOnly('info.journeymap:journeymap-api-forge:1.7.10-2.0.0')
+    compileOnly('com.armisael.palettized:Palettized:0.1.0:dev')
     compileOnlyApi('com.github.GTNewHorizons:Galacticraft:3.4.33-GTNH:dev') { transitive = false }
 
     runtimeOnlyNonPublishable(rfg.deobf('maven.modrinth:journeymap:5.2.20'))
