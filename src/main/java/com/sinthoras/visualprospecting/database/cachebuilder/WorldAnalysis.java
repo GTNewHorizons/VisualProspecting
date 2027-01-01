@@ -16,7 +16,9 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
 
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.filefilter.WildcardFileFilter;
 
+import com.sinthoras.visualprospecting.Utils;
 import com.sinthoras.visualprospecting.VP;
 import com.sinthoras.visualprospecting.database.ServerCache;
 import com.sinthoras.visualprospecting.database.VeinSource;
@@ -105,6 +107,10 @@ public class WorldAnalysis {
         }
 
         if (dimRegionDir.exists()) {
+            if (Utils.isPalettizedInstalled()) {
+                // The folder also has zone files, named z.x.y.z.palettized. List only the region files
+                return FileUtils.listFiles(dimRegionDir, new WildcardFileFilter("r.*.palettized"), null);
+            }
             return FileUtils.listFiles(dimRegionDir, new String[] { "mca" }, false);
         }
         return new ArrayList<>();
