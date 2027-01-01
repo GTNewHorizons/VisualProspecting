@@ -51,7 +51,7 @@ public class HooksEventBus {
             VP.LOG.warn("Unable to read VP worldID for world \"{}\", can't cleanup any VP data", event.worldName);
             return;
         }
-        Path vpServerPathFull = vpBasePath.resolve("server").resolve(worldId);
+        Path vpServerPathFull = Utils.getWorldCacheDirectory(vpBasePath.resolve("server").toFile(), worldId).toPath();
         if (Files.isDirectory(vpServerPathFull)) {
             try {
                 FileUtils.deleteDirectory(vpServerPathFull.toFile());
@@ -65,7 +65,9 @@ public class HooksEventBus {
             VP.LOG.debug("Unable to read userUUID for current user. Attempting to use fallback instead");
             userUUID = UUID.nameUUIDFromBytes(("OfflinePlayer:" + currentUsername).getBytes(UTF_8));
         }
-        Path vpClientPathFull = vpBasePath.resolve("client").resolve(userUUID.toString()).resolve(worldId);
+        Path vpClientPathFull = Utils
+                .getWorldCacheDirectory(vpBasePath.resolve("client").resolve(userUUID.toString()).toFile(), worldId)
+                .toPath();
         if (Files.isDirectory(vpClientPathFull)) {
             try {
                 FileUtils.deleteDirectory(vpClientPathFull.toFile());

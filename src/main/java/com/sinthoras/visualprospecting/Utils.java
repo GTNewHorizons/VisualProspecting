@@ -46,6 +46,8 @@ import gregtech.common.GTWorldgenerator;
 @SuppressWarnings("ResultOfMethodCallIgnored")
 public class Utils {
 
+    private static final Pattern WORLD_ID = Pattern.compile(".+_\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}");
+
     public static boolean isNavigatorInstalled() {
         return Loader.isModLoaded("navigator");
     }
@@ -103,6 +105,30 @@ public class Utils {
 
     public static File getSubDirectory(final String subdirectory) {
         return new File(getMinecraftDirectory(), subdirectory);
+    }
+
+    /**
+     * Returns the cache folder of a world. A cache saved under the unchanged world id, for example
+     * {@code worlds/name_uuid}, is moved there first. The id comes from the server, so nothing outside the storage
+     * directory is moved.
+     */
+    public static File getWorldCacheDirectory(File storageDirectory, String worldId) {
+        // Replace everything that would make this more than one folder name
+        final String folderName = worldId.replaceAll("^$|[\\\\/:*?\"<>|\\p{Cntrl}]|[. ]+$", "_");
+        final File worldCache = new File(storageDirectory, folderName);
+        if (worldCache.exists() || !WORLD_ID.matcher(worldId).matches()) return worldCache;
+
+        try {
+            // The canonical path has no "." or ".." left, so it shows where the old folder really is
+            final File oldWorldCache = new File(storageDirectory, worldId).getCanonicalFile();
+            if (oldWorldCache.isDirectory()
+                    && oldWorldCache.toPath().startsWith(storageDirectory.getCanonicalFile().toPath())) {
+                Files.move(oldWorldCache.toPath(), worldCache.toPath());
+            }
+        } catch (IOException e) {
+            VP.LOG.warn("Could not move the old world cache folder", e);
+        }
+        return worldCache;
     }
 
     public static void deleteDirectoryRecursively(final File targetDirectory) {
