@@ -46,6 +46,8 @@ import gregtech.common.GTWorldgenerator;
 @SuppressWarnings("ResultOfMethodCallIgnored")
 public class Utils {
 
+    private static final Pattern WORLD_ID = Pattern.compile(".+_\\p{XDigit}{8}(-\\p{XDigit}{4}){3}-\\p{XDigit}{12}");
+
     public static boolean isNavigatorInstalled() {
         return Loader.isModLoaded("navigator");
     }
@@ -108,6 +110,24 @@ public class Utils {
     public static File getWorldCacheDirectory(File storageDirectory, String worldId) {
         // Replace everything that would make this more than one folder name
         return new File(storageDirectory, worldId.replaceAll("^$|[\\\\/:*?\"<>|\\p{Cntrl}]|[. ]+$", "_"));
+    }
+
+    /**
+     * Renames a cache saved under the unchanged world id, for example {@code worlds/name_uuid}. The id comes from the
+     * server, so only a folder that it names directly inside the storage directory is moved.
+     */
+    public static void renameOldWorldCacheDirectory(File storageDirectory, String worldId) {
+        final File worldCache = getWorldCacheDirectory(storageDirectory, worldId);
+        if (worldCache.exists() || !WORLD_ID.matcher(worldId).matches()) return;
+
+        try {
+            final File oldWorldCache = new File(storageDirectory.getCanonicalFile(), worldId);
+            if (oldWorldCache.isDirectory() && oldWorldCache.equals(oldWorldCache.getCanonicalFile())) {
+                Files.move(oldWorldCache.toPath(), worldCache.toPath());
+            }
+        } catch (IOException e) {
+            VP.LOG.warn("Could not rename the old world cache folder", e);
+        }
     }
 
     public static void deleteDirectoryRecursively(final File targetDirectory) {
