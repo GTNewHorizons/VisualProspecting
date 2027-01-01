@@ -5,6 +5,7 @@ import java.text.MessageFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
 
+import com.gtnewhorizon.gtnhlib.util.numberformatting.NumberFormatUtil;
 import com.gtnewhorizons.navigator.api.model.steps.UniversalRenderStep;
 import com.gtnewhorizons.navigator.api.util.DrawUtils;
 import com.sinthoras.visualprospecting.Config;
@@ -53,9 +54,10 @@ public class UndergroundFluidRenderStep extends UniversalRenderStep<UndergroundF
             if (maxAmountInField > 0) {
                 title = location.getFluid().getLocalizedName();
                 values = MessageFormat.format(
-                        "{0}-{1} L/Op",
+                        "{0}-{1} {2}/Op",
                         formatAmount(location.getMinProduction() >> 1),
-                        formatAmount(maxAmountInField >> 1));
+                        formatAmount(maxAmountInField >> 1),
+                        NumberFormatUtil.getFluidUnit());
             }
 
             int textColor = 0xFFFFFFFF;
@@ -131,7 +133,8 @@ public class UndergroundFluidRenderStep extends UniversalRenderStep<UndergroundF
 
                 if (drawLabels) {
                     DrawUtils.drawLabel(
-                            MessageFormat.format("{0} L/Op", formatAmount(amount >> 1)),
+                            MessageFormat
+                                    .format("{0} {1}/Op", formatAmount(amount >> 1), NumberFormatUtil.getFluidUnit()),
                             cellX + cellW / 2,
                             cellY + cellH / 2 + cellLabelOffsetY,
                             0xFFFFFFFF,
