@@ -29,7 +29,7 @@ public abstract class WorldCache {
     public boolean loadVeinCache(String worldId) {
         if (isLoaded) return true;
         isLoaded = true;
-        worldCache = new File(getStorageDirectory(), worldId);
+        worldCache = Utils.getWorldCacheDirectory(getStorageDirectory(), worldId);
 
         final File[] dimensionFiles = worldCache.listFiles();
         if (dimensionFiles == null) return loadLegacyVeinCache(worldCache);
