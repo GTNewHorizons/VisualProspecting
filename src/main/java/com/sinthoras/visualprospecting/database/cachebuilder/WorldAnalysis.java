@@ -71,6 +71,7 @@ public class WorldAnalysis {
 
             final Collection<File> regionFiles = getRegionFilesForDim(dimensionId);
             dimension.processMinecraftWorld(regionFiles);
+            ServerCache.instance.markDimensionScanned(dimensionId);
             AnalysisProgressTracker.dimensionProcessed();
         }
 
