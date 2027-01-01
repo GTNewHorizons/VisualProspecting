@@ -29,7 +29,6 @@ public abstract class WorldCache {
     public boolean loadVeinCache(String worldId) {
         if (isLoaded) return true;
         isLoaded = true;
-        Utils.renameOldWorldCacheDirectory(getStorageDirectory(), worldId);
         worldCache = Utils.getWorldCacheDirectory(getStorageDirectory(), worldId);
 
         final File[] dimensionFiles = worldCache.listFiles();
